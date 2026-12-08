@@ -18,7 +18,7 @@ use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::pixelcolor::PixelColor;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyleBuilder, Rectangle, RoundedRectangle};
-use embedded_graphics::text::{Baseline, Text};
+use embedded_graphics::text::{Alignment, Baseline, Text};
 
 /// A button widget that can be toggled on and off.
 ///
@@ -55,6 +55,7 @@ pub struct ToggleButton<'a> {
     label: &'a str,
     active: &'a mut bool,
     smartstate: Container<'a, Smartstate>,
+    min_width: Option<u32>,
     corner_radius: Option<u32>,
 }
 
@@ -102,6 +103,7 @@ impl<'a> ToggleButton<'a> {
             label,
             active,
             smartstate: Container::empty(),
+            min_width: None,
             corner_radius: None,
         }
     }
@@ -114,6 +116,15 @@ impl<'a> ToggleButton<'a> {
     /// Returns self for method chaining.
     pub fn smartstate(mut self, smartstate: &'a mut Smartstate) -> Self {
         self.smartstate.set(smartstate);
+        self
+    }
+
+    /// provides a minimum width for the widget
+    ///
+    /// if the width calculated from the contents plus padding plus border are
+    /// less than the provided minimum width the width of the widget will be increased
+    pub fn with_min_width(mut self, width: u32) -> Self {
+        self.min_width = Some(width);
         self
     }
 
@@ -152,7 +163,10 @@ impl Widget for ToggleButton<'_> {
         let height = ui.style().default_widget_height;
 
         let size = Size::new(
-            text_bounds.size.width + 2 * padding.width + 2 * border,
+            max(
+                text_bounds.size.width + 2 * padding.width + 2 * border,
+                self.min_width.unwrap_or(0),
+            ),
             max(
                 text_bounds.size.height + 2 * padding.height + 2 * border,
                 height,
@@ -162,15 +176,16 @@ impl Widget for ToggleButton<'_> {
         // Allocate space
         let iresponse = ui.allocate_space(size)?;
 
-        // Position text
+        // Position text in centre
         text.translate_mut(
             iresponse.area.top_left
                 + Point::new(
-                    (padding.width + border) as i32,
-                    (padding.height + border) as i32,
+                    (iresponse.area.size.width / 2) as i32,
+                    (iresponse.area.size.height / 2) as i32,
                 ),
         );
-        text.text_style.baseline = Baseline::Top;
+        text.text_style.baseline = Baseline::Middle;
+        text.text_style.alignment = Alignment::Center;
 
         // Handle interaction
         let mut changed = false;
@@ -185,7 +200,8 @@ impl Widget for ToggleButton<'_> {
         // Determine widget style
         let style = match (*self.active, iresponse.interaction) {
             (true, Interaction::Click(_) | Interaction::Drag(_) | Interaction::Release(_)) => {
-                self.smartstate.modify(|st| *st = Smartstate::state(1));
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[3, self.min_width.unwrap_or(u32::MAX), 1]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().highlight_border_color)
                     .stroke_width(ui.style().highlight_border_width)
@@ -193,7 +209,8 @@ impl Widget for ToggleButton<'_> {
                     .build()
             }
             (true, Interaction::Hover(_)) => {
-                self.smartstate.modify(|st| *st = Smartstate::state(2));
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[2, self.min_width.unwrap_or(u32::MAX), 1]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().highlight_border_color)
                     .stroke_width(ui.style().highlight_border_width)
@@ -201,7 +218,8 @@ impl Widget for ToggleButton<'_> {
                     .build()
             }
             (true, _) => {
-                self.smartstate.modify(|st| *st = Smartstate::state(3));
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[1, self.min_width.unwrap_or(u32::MAX), 1]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().border_color)
                     .stroke_width(ui.style().border_width)
@@ -209,7 +227,8 @@ impl Widget for ToggleButton<'_> {
                     .build()
             }
             (false, Interaction::Click(_) | Interaction::Drag(_) | Interaction::Release(_)) => {
-                self.smartstate.modify(|st| *st = Smartstate::state(4));
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[3, self.min_width.unwrap_or(u32::MAX), 0]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().highlight_border_color)
                     .stroke_width(ui.style().highlight_border_width)
@@ -217,7 +236,8 @@ impl Widget for ToggleButton<'_> {
                     .build()
             }
             (false, Interaction::Hover(_)) => {
-                self.smartstate.modify(|st| *st = Smartstate::state(5));
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[2, self.min_width.unwrap_or(u32::MAX), 0]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().highlight_border_color)
                     .stroke_width(ui.style().highlight_border_width)
@@ -225,7 +245,8 @@ impl Widget for ToggleButton<'_> {
                     .build()
             }
             (false, _) => {
-                self.smartstate.modify(|st| *st = Smartstate::state(6));
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[1, self.min_width.unwrap_or(u32::MAX), 0]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().border_color)
                     .stroke_width(ui.style().border_width)

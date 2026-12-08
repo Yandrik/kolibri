@@ -81,6 +81,7 @@ pub struct IconButton<'a, ICON: IconoirIcon> {
     icon: PhantomData<ICON>,
     label: Option<&'a str>,
     smartstate: Container<'a, Smartstate>,
+    min_width: Option<u32>,
     corner_radius: Option<u32>,
 }
 
@@ -120,6 +121,7 @@ impl<'a, ICON: IconoirIcon> IconButton<'a, ICON> {
             icon: PhantomData,
             smartstate: Container::empty(),
             label: None,
+            min_width: None,
             corner_radius: None,
         }
     }
@@ -187,6 +189,7 @@ impl<'a, ICON: IconoirIcon> IconButton<'a, ICON> {
             icon: PhantomData,
             smartstate: Container::empty(),
             label: None,
+            min_width: None,
             corner_radius: None,
         }
     }
@@ -222,6 +225,14 @@ impl<'a, ICON: IconoirIcon> IconButton<'a, ICON> {
     /// Returns `self` for method chaining.
     pub fn smartstate(mut self, smartstate: &'a mut Smartstate) -> Self {
         self.smartstate.set(smartstate);
+        self
+    }
+    /// provides a minimum width for the widget
+    ///
+    /// if the width calculated from the contents plus padding plus border are
+    /// less than the provided minimum width the width of the widget will be increased
+    pub fn with_min_width(mut self, width: u32) -> Self {
+        self.min_width = Some(width);
         self
     }
 
@@ -286,6 +297,8 @@ impl<ICON: IconoirIcon> Widget for IconButton<'_, ICON> {
             min_height,
         );
 
+        let width = max(width, self.min_width.unwrap_or(0));
+
         let size = Size::new(width, height);
 
         /*
@@ -342,8 +355,8 @@ impl<ICON: IconoirIcon> Widget for IconButton<'_, ICON> {
 
         let rect_style = match iresponse.interaction {
             Interaction::None => {
-                self.smartstate.modify(|st| *st = Smartstate::state(1));
-
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[1, self.min_width.unwrap_or(u32::MAX)]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().border_color)
                     .stroke_width(ui.style().border_width)
@@ -351,7 +364,8 @@ impl<ICON: IconoirIcon> Widget for IconButton<'_, ICON> {
                     .build()
             }
             Interaction::Hover(_) => {
-                self.smartstate.modify(|st| *st = Smartstate::state(2));
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[2, self.min_width.unwrap_or(u32::MAX)]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().highlight_border_color)
                     .stroke_width(ui.style().highlight_border_width)
@@ -360,8 +374,8 @@ impl<ICON: IconoirIcon> Widget for IconButton<'_, ICON> {
             }
 
             _ => {
-                self.smartstate.modify(|st| *st = Smartstate::state(3));
-
+                self.smartstate
+                    .modify(|s| s.set_state_hashed(&[3, self.min_width.unwrap_or(u32::MAX)]));
                 PrimitiveStyleBuilder::new()
                     .stroke_color(ui.style().highlight_border_color)
                     .stroke_width(ui.style().highlight_border_width)
