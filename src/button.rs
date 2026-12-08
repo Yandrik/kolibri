@@ -11,7 +11,7 @@ use embedded_graphics::geometry::{Point, Size};
 use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::pixelcolor::PixelColor;
 use embedded_graphics::prelude::*;
-use embedded_graphics::primitives::{PrimitiveStyleBuilder, Rectangle};
+use embedded_graphics::primitives::{PrimitiveStyleBuilder, Rectangle, RoundedRectangle};
 use embedded_graphics::text::{Alignment, Baseline, Text};
 
 /// # Button Widget
@@ -80,6 +80,7 @@ pub struct Button<'a> {
     label: &'a str,
     smartstate: Container<'a, Smartstate>,
     min_width: Option<u32>,
+    corner_radius: Option<u32>,
 }
 
 impl<'a> Button<'a> {
@@ -95,6 +96,7 @@ impl<'a> Button<'a> {
             label,
             smartstate: Container::empty(),
             min_width: None,
+            corner_radius: None,
         }
     }
 
@@ -119,6 +121,20 @@ impl<'a> Button<'a> {
     /// less than the provided minimum width the width of the widget will be increased
     pub fn with_min_width(mut self, width: u32) -> Self {
         self.min_width = Some(width);
+        self
+    }
+
+    /// Sets a custom corner radius for the button.
+    ///
+    /// If not specified, the button will use the corner radius from the UI style.
+    ///
+    /// # Arguments
+    /// * `radius` - The corner radius in pixels
+    ///
+    /// # Returns
+    /// Self with the specified corner radius
+    pub fn with_radius(mut self, radius: u32) -> Self {
+        self.corner_radius = Some(radius);
         self
     }
 }
@@ -203,11 +219,13 @@ impl Widget for Button<'_> {
         if !self.smartstate.eq_option(&prevstate) {
             ui.start_drawing(&iresponse.area);
 
-            ui.draw(
-                &Rectangle::new(iresponse.area.top_left, iresponse.area.size)
-                    .into_styled(rect_style),
-            )
-            .ok();
+            let corner_radius = self.corner_radius.unwrap_or(ui.style().corner_radius);
+            let rounded_rect = RoundedRectangle::with_equal_corners(
+                Rectangle::new(iresponse.area.top_left, iresponse.area.size),
+                Size::new(corner_radius, corner_radius),
+            );
+
+            ui.draw(&rounded_rect.into_styled(rect_style)).ok();
             ui.draw(&text).ok();
 
             ui.finalize()?;
