@@ -89,14 +89,19 @@ fn main() -> Result<(), core::convert::Infallible> {
         ui.new_row();
 
         ui.expand_row_height(50);
-        ui.add_horizontal(Button::new("Tall Wide button")
-            .smartstate(smartstates.nxt())
-            .with_min_width(250)
+        ui.add_horizontal(
+            Button::new("Tall Wide button")
+                .smartstate(smartstates.nxt())
+                .with_min_width(250),
         );
         ui.add(IconWidget::<size24px::layout::CornerBottomLeft>::new_from_type());
         // ui.add(IconButton::new(size24px::actions::AddCircle));
         ui.add_horizontal(IconButton::new(size24px::actions::AddCircle).label("Add 2"));
-        ui.add_horizontal(IconButton::new(size24px::actions::AddCircle).label("Add 2").with_min_width(125));
+        ui.add_horizontal(
+            IconButton::new(size24px::actions::AddCircle)
+                .label("Add 2")
+                .with_min_width(125),
+        );
         ui.add_horizontal(IconButton::new(size24px::actions::AddCircle).label("Add 2"));
         ui.new_row();
         if ui
